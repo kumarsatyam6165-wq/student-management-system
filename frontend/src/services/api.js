@@ -1,7 +1,8 @@
 import axios from 'axios';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000';
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+).replace(/\/+$/, '');
 
 export const TOKEN_STORAGE_KEY = 'sms_token';
 export const USER_STORAGE_KEY = 'sms_user';
@@ -17,7 +18,8 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  // 60s timeout to accommodate Render free-tier cold starts
+  timeout: 60000,
 });
 
 // Attach JWT token to every outgoing request
@@ -101,8 +103,12 @@ export const getErrorMessage = (error, fallback = 'Something went wrong. Please 
     return `Request failed with status ${error.response.status}`;
   }
 
+  if (error.code === 'ECONNABORTED') {
+    return 'Request timed out. The server may be waking up—please try again in a few seconds.';
+  }
+
   if (error.request) {
-    return 'Cannot connect to the backend server at http://localhost:5000. Please make sure your Express server is running.';
+    return `Cannot connect to the backend server (${API_BASE_URL}). Please verify that the API is running and CORS is configured.`;
   }
 
   return error.message || fallback;
